@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Item, Kind, Settings } from '../logic/types';
 import { newItem, defaultReorderPoint } from '../logic/list';
 import { db, deleteItem } from '../db';
+import { NumberField } from './shared';
 
 export default function ItemEditor({ item, settings, onClose }: {
   item: Item | 'new'; settings: Settings; onClose: () => void;
@@ -11,7 +12,6 @@ export default function ItemEditor({ item, settings, onClose }: {
     isNew ? newItem({ name: '', kind: 'counted', category: settings.categories[0] ?? 'Other', store: settings.stores[0] ?? '' }) : item);
   const [rpTouched, setRpTouched] = useState(!isNew && f.reorderPoint !== defaultReorderPoint(f.target));
   const set = (p: Partial<Item>) => setF(x => ({ ...x, ...p }));
-  const num = (v: string) => Math.max(0, parseInt(v, 10) || 0);
 
   const categories = settings.categories.includes(f.category) ? settings.categories : [...settings.categories, f.category];
   const stores = !f.store || settings.stores.includes(f.store) ? settings.stores : [...settings.stores, f.store];
@@ -45,19 +45,17 @@ export default function ItemEditor({ item, settings, onClose }: {
 
         {f.kind === 'counted' && (<>
           <div className="two">
-            <label>Target<input type="number" inputMode="numeric" min={0} value={f.target}
-              onChange={e => { const t = num(e.target.value); set(rpTouched ? { target: t } : { target: t, reorderPoint: defaultReorderPoint(t) }); }} /></label>
-            <label>Reorder at<input type="number" inputMode="numeric" min={0} value={f.reorderPoint}
-              onChange={e => { setRpTouched(true); set({ reorderPoint: num(e.target.value) }); }} /></label>
+            <label>Target<NumberField value={f.target}
+              onChange={t => { set(rpTouched ? { target: t } : { target: t, reorderPoint: defaultReorderPoint(t) }); }} /></label>
+            <label>Reorder at<NumberField value={f.reorderPoint}
+              onChange={n => { setRpTouched(true); set({ reorderPoint: n }); }} /></label>
           </div>
           <p className="hint">Goes on the list when you have {f.reorderPoint} or fewer; buys up to {f.target}.</p>
-          <label>On hand now<input type="number" inputMode="numeric" min={0} value={f.onHand}
-            onChange={e => set({ onHand: num(e.target.value) })} /></label>
+          <label>On hand now<NumberField value={f.onHand} onChange={n => set({ onHand: n })} /></label>
         </>)}
 
         <label>{f.kind === 'counted' ? 'Buy quantity (weekly)' : 'Buy quantity'}
-          <input type="number" inputMode="numeric" min={1} value={f.buyQty}
-            onChange={e => set({ buyQty: Math.max(1, num(e.target.value)) })} /></label>
+          <NumberField value={f.buyQty} min={1} onChange={n => set({ buyQty: n })} /></label>
 
         <div className="switch-row card" style={{ padding: '4px 14px' }}>
           <span>Weekly staple</span>

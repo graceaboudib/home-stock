@@ -3,7 +3,7 @@ import type { Item, Settings } from '../logic/types';
 import { SEED } from '../seed';
 import { newItem, defaultReorderPoint } from '../logic/list';
 import { db, saveSettings } from '../db';
-import { groupBy, DAYS } from './shared';
+import { groupBy, DAYS, NumberField } from './shared';
 
 /** First-run checklist. Also reachable from Settings to add more starter items. */
 export default function Setup({ settings, existing }: { settings: Settings; existing: Item[] }) {
@@ -14,7 +14,6 @@ export default function Setup({ settings, existing }: { settings: Settings; exis
   const upd = (name: string, p: Partial<(typeof rows)[number]>) =>
     setRows(rs => rs.map(r => (r.name === name ? { ...r, ...p } : r)));
   const chosen = rows.filter(r => r.on);
-  const num = (v: string) => Math.max(0, parseInt(v, 10) || 0);
 
   const finish = async (add: boolean) => {
     if (add) {
@@ -57,15 +56,15 @@ export default function Setup({ settings, existing }: { settings: Settings; exis
                   </button>
                   {r.kind === 'counted' ? (<>
                     <label className="sub" style={{ textAlign: 'center' }}>have
-                      <input className="num" type="number" inputMode="numeric" value={r.onHand}
-                        onChange={e => upd(r.name, { onHand: num(e.target.value), on: true })} /></label>
+                      <NumberField className="num" value={r.onHand} aria-label={`${r.name} have`}
+                        onChange={n => upd(r.name, { onHand: n, on: true })} /></label>
                     <label className="sub" style={{ textAlign: 'center' }}>want
-                      <input className="num" type="number" inputMode="numeric" value={r.qty}
-                        onChange={e => upd(r.name, { qty: num(e.target.value), on: true })} /></label>
+                      <NumberField className="num" value={r.qty} aria-label={`${r.name} want`}
+                        onChange={n => upd(r.name, { qty: n, on: true })} /></label>
                   </>) : r.weekly && (
                     <label className="sub" style={{ textAlign: 'center' }}>buy
-                      <input className="num" type="number" inputMode="numeric" value={r.qty}
-                        onChange={e => upd(r.name, { qty: Math.max(1, num(e.target.value)), on: true })} /></label>
+                      <NumberField className="num" value={r.qty} min={1} aria-label={`${r.name} buy`}
+                        onChange={n => upd(r.name, { qty: n, on: true })} /></label>
                   )}
                 </div>
               ))}
