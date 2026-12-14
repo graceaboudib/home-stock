@@ -30,7 +30,7 @@ export default function Setup({ settings, existing }: { settings: Settings; exis
 
   return (
     <div className="app">
-      <div className="screen" style={{ paddingBottom: 120 }}>
+      <div className="screen" style={{ paddingBottom: 'calc(96px + env(safe-area-inset-bottom))' }}>
         <div className="header"><h1>{existing.length ? 'Add common items' : 'Welcome'}</h1></div>
         <p className="muted" style={{ marginTop: 0 }}>
           Tick what you keep at home. For counted items, set how many you <b>have</b> now and how many you <b>want</b> after shopping.

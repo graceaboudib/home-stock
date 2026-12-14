@@ -25,7 +25,7 @@ export default function ItemEditor({ item, settings, onClose }: {
 
   return (
     <div className="sheet" role="dialog" aria-label={isNew ? 'New item' : `Edit ${f.name}`}>
-      <form className="screen form" onSubmit={save} style={{ paddingBottom: 32 }}>
+      <form className="screen form" onSubmit={save}>
         <div className="header">
           <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
           <h1 style={{ fontSize: 20, textAlign: 'center' }}>{isNew ? 'New item' : 'Edit item'}</h1>
