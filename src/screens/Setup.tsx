@@ -21,6 +21,7 @@ export default function Setup({ settings, existing }: { settings: Settings; exis
         name: r.name, kind: r.kind, category: r.category, store: r.store, unit: r.unit, weekly: !!r.weekly,
         ...(r.kind === 'counted'
           ? { target: r.qty, reorderPoint: defaultReorderPoint(r.qty), onHand: r.onHand }
+          : r.kind === 'percent' ? { buyQty: 1, used: 0 }
           : { buyQty: r.weekly ? r.qty : 1, level: 'plenty' }),
       })));
     }
@@ -33,6 +34,7 @@ export default function Setup({ settings, existing }: { settings: Settings; exis
         <div className="header"><h1>{existing.length ? 'Add common items' : 'Welcome'}</h1></div>
         <p className="muted" style={{ marginTop: 0 }}>
           Tick what you keep at home. For counted items, set how many you <b>have</b> now and how many you <b>want</b> after shopping.
+          Long-lasting items (cotton, detergent, spices) are tracked by <b>% used</b> and go on the list at 75%.
           You can change everything later.
         </p>
         <label className="form" style={{ gap: 6 }}>
@@ -52,7 +54,7 @@ export default function Setup({ settings, existing }: { settings: Settings; exis
                     onChange={e => upd(r.name, { on: e.target.checked })} />
                   <button className="name" onClick={() => upd(r.name, { on: !r.on })}>
                     <span>{r.name}</span>
-                    <span className="sub">{r.kind === 'counted' ? r.unit : 'Plenty / Low / Out'}{r.weekly ? ' · weekly' : ''}</span>
+                    <span className="sub">{r.kind === 'counted' ? r.unit : r.kind === 'percent' ? '% used' : 'Plenty / Low / Out'}{r.weekly ? ' · weekly' : ''}</span>
                   </button>
                   {r.kind === 'counted' ? (<>
                     <label className="sub" style={{ textAlign: 'center' }}>have

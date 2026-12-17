@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import type { Item, Kind, Settings } from '../logic/types';
-import { newItem, defaultReorderPoint } from '../logic/list';
+import { newItem, defaultReorderPoint, usedOf, thresholdOf } from '../logic/list';
 import { db, deleteItem } from '../db';
 import { NumberField } from './shared';
+
+const KIND_LABEL: Record<Kind, string> = { counted: 'Counted', level: 'Level', percent: '% used' };
 
 export default function ItemEditor({ item, settings, onClose }: {
   item: Item | 'new'; settings: Settings; onClose: () => void;
@@ -35,10 +37,10 @@ export default function ItemEditor({ item, settings, onClose }: {
         <label>Name<input value={f.name} onChange={e => set({ name: e.target.value })} autoFocus={isNew} placeholder="e.g. Toothpaste" /></label>
 
         <div className="seg" role="radiogroup" aria-label="Kind">
-          {(['counted', 'level'] as Kind[]).map(k => (
+          {(['counted', 'level', 'percent'] as Kind[]).map(k => (
             <button type="button" key={k} role="radio" aria-checked={f.kind === k} style={{ flex: 1 }}
               className={f.kind === k ? 'on plenty' : ''} onClick={() => set({ kind: k })}>
-              {k === 'counted' ? 'Counted (units)' : 'Level (Plenty/Low/Out)'}
+              {KIND_LABEL[k]}
             </button>
           ))}
         </div>
@@ -53,6 +55,19 @@ export default function ItemEditor({ item, settings, onClose }: {
           <p className="hint">Goes on the list when you have {f.reorderPoint} or fewer; buys up to {f.target}.</p>
           <label>On hand now<NumberField value={f.onHand} onChange={n => set({ onHand: n })} /></label>
         </>)}
+
+        {f.kind === 'percent' && (<>
+          <div className="two">
+            <label>Add to list at (% used)<NumberField value={thresholdOf(f)} min={1}
+              onChange={n => set({ useThreshold: Math.min(100, n) })} /></label>
+            <label>Used now (%)<NumberField value={usedOf(f)}
+              onChange={n => set({ used: Math.min(100, n) })} /></label>
+          </div>
+          <p className="hint">Goes on the list at {thresholdOf(f)}% used; buys {f.buyQty}. Ticking it as bought resets it to 0%.</p>
+        </>)}
+        {f.kind === 'level' && (
+          <p className="hint">Goes on the list when set to Low or Out; buys {f.buyQty}.</p>
+        )}
 
         <label>{f.kind === 'counted' ? 'Buy quantity (weekly)' : 'Buy quantity'}
           <NumberField value={f.buyQty} min={1} onChange={n => set({ buyQty: n })} /></label>

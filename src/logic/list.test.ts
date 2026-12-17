@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Item, Extra, WeeklyStatus, Change } from './types';
 import {
   deriveList, weekKey, applyOpen, applySetCount, applySetLevel, applyTick, applySkip,
-  defaultReorderPoint, newItem,
+  defaultReorderPoint, newItem, applySetUsed,
 } from './list';
 
 const SAT = 6;
@@ -194,5 +194,65 @@ describe('archived', () => {
   it('archived items never appear on the list', () => {
     const s = store([{ ...toothpaste, onHand: 0, archived: true }]);
     expect(s.list()).toHaveLength(0);
+  });
+});
+
+describe('percent items', () => {
+  const cotton = newItem({ id: 'c', name: 'Cotton', kind: 'percent', store: 'Pharmacy' });
+
+  it('defaults to 0% used and a 75% threshold', () => {
+    expect(cotton).toMatchObject({ used: 0, useThreshold: 75, buyQty: 1 });
+  });
+
+  it('goes on the list at 75% used, not before', () => {
+    const s = store([{ ...cotton, used: 70 }]);
+    expect(s.list()).toHaveLength(0);
+    s.run(applySetUsed(s.item('c'), 75, 1).apply);
+    expect(s.list()).toHaveLength(1);
+    expect(s.list()[0]).toMatchObject({ itemId: 'c', qty: 1, reasons: ['low'], store: 'Pharmacy' });
+  });
+
+  it('respects a custom threshold and buy quantity', () => {
+    const s = store([{ ...cotton, used: 50, useThreshold: 50, buyQty: 2 }]);
+    expect(s.list()[0]).toMatchObject({ qty: 2 });
+  });
+
+  it('setting usage clamps and rounds, logs a used event and can be undone', () => {
+    const s = store([{ ...cotton, used: 20 }]);
+    const m = applySetUsed(s.item('c'), 140, 1);
+    expect(m.apply.events?.[0]).toMatchObject({ itemId: 'c', type: 'used', delta: 80 });
+    s.run(m.apply);
+    expect(s.item('c').used).toBe(100);
+    s.run(m.undo);
+    expect(s.item('c').used).toBe(20);
+    expect(applySetUsed(s.item('c'), -5, 1).apply.items![0].used).toBe(0);
+    expect(applySetUsed(s.item('c'), 33.4, 1).apply.items![0].used).toBe(33);
+  });
+
+  it('ticking resets it to 0% used; unticking restores it', () => {
+    const s = store([{ ...cotton, used: 80 }]);
+    const row = s.list()[0];
+    const t = applyTick(row, row.qty, s.item('c'), undefined, WEEK, 1);
+    expect(t.apply.events?.[0]).toMatchObject({ type: 'restocked' });
+    s.run(t.apply);
+    expect(s.item('c').used).toBe(0);
+    expect(s.list()).toHaveLength(0);
+    s.run(t.undo);
+    expect(s.item('c').used).toBe(80);
+  });
+
+  it('weekly and over threshold show as one row with the larger quantity', () => {
+    const s = store([{ ...cotton, used: 90, buyQty: 3, weekly: true }]);
+    const list = s.list();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ qty: 3, reasons: ['low', 'weekly'] });
+  });
+
+  it('an item saved before this feature (no used/threshold) counts as 0% / 75%', () => {
+    const { used: _u, useThreshold: _t, ...legacy } = { ...cotton };
+    const s = store([legacy as Item]);
+    expect(s.list()).toHaveLength(0);
+    s.run(applySetUsed(s.item('c'), 75, 1).apply);
+    expect(s.list()).toHaveLength(1);
   });
 });

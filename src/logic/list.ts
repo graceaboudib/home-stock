@@ -5,12 +5,19 @@ import type {
 export const uid = () => crypto.randomUUID();
 
 export const defaultReorderPoint = (target: number) => Math.floor(target / 2);
+export const DEFAULT_USE_THRESHOLD = 75;
+
+/** Percent fields, defaulted for items saved before percent items existed. */
+export const usedOf = (i: Item) => i.used ?? 0;
+export const thresholdOf = (i: Item) => i.useThreshold ?? DEFAULT_USE_THRESHOLD;
+const clampPct = (n: number) => Math.min(100, Math.max(0, Math.round(n)));
 
 export function newItem(p: Partial<Item> & Pick<Item, 'name' | 'kind'>): Item {
   const target = p.target ?? 2;
   return {
     id: uid(), category: 'Other', onHand: target, target,
     reorderPoint: defaultReorderPoint(target), level: 'plenty', buyQty: 1,
+    used: 0, useThreshold: DEFAULT_USE_THRESHOLD,
     weekly: false, archived: false, store: '', unit: '',
     ...p,
   };
@@ -33,6 +40,9 @@ function lowNeed(i: Item): { qty: number; reason?: Reason } {
   if (i.kind === 'counted') {
     const qty = i.target - i.onHand;
     return i.onHand <= i.reorderPoint && qty > 0 ? { qty, reason: 'low' } : { qty: 0 };
+  }
+  if (i.kind === 'percent') {
+    return usedOf(i) >= thresholdOf(i) ? { qty: Math.max(1, i.buyQty), reason: 'low' } : { qty: 0 };
   }
   return i.level === 'plenty' ? { qty: 0 } : { qty: Math.max(1, i.buyQty), reason: i.level };
 }
@@ -107,6 +117,12 @@ export function applySetLevel(item: Item, level: Level, now: number): Mutation {
   return itemChange(item, { ...item, level }, event(item.id, 'level', 0, now));
 }
 
+/** Set how much of the open pack is used (percent items). */
+export function applySetUsed(item: Item, pct: number, now: number): Mutation {
+  const used = clampPct(pct);
+  return itemChange(item, { ...item, used }, event(item.id, 'used', used - usedOf(item), now));
+}
+
 export function applySkip(itemId: string, week: string, prev: WeeklyStatus | undefined): Mutation {
   const id = weeklyId(itemId, week);
   return {
@@ -123,8 +139,8 @@ export function applyTick(
   if (extra) return { apply: { extraDelete: [extra.id] }, undo: { extras: [extra] } };
   if (!item) return { apply: {}, undo: {} };
   const n = Math.max(0, Math.floor(qty));
-  const next: Item = item.kind === 'counted'
-    ? { ...item, onHand: item.onHand + n }
+  const next: Item = item.kind === 'counted' ? { ...item, onHand: item.onHand + n }
+    : item.kind === 'percent' ? { ...item, used: 0 }
     : { ...item, level: 'plenty' };
   const m = itemChange(item, next, event(item.id, 'restocked', item.kind === 'counted' ? n : 0, now));
   if (row.reasons.includes('weekly')) {

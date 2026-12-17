@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getSettings, applyChange, ensureWeekly } from './db';
-import { deriveList, weekKey, applyOpen, applySetCount, applySetLevel, applyTick, applySkip, uid, weeklyId } from './logic/list';
+import { deriveList, weekKey, applyOpen, applySetCount, applySetLevel, applySetUsed, applyTick, applySkip, uid, weeklyId } from './logic/list';
 import type { Change, Item, Level, ListRow, Mutation } from './logic/types';
 import Stock from './screens/Stock';
 import List, { type Ticked } from './screens/List';
@@ -84,6 +84,7 @@ export default function App() {
           onOpen={i => run(applyOpen(i, Date.now()), `Opened ${i.name} · ${i.onHand - 1} left`)}
           onSetCount={(i, n) => run(applySetCount(i, n, Date.now()))}
           onSetLevel={(i, l: Level) => run(applySetLevel(i, l, Date.now()))}
+          onSetUsed={(i, p) => run(applySetUsed(i, p, Date.now()))}
           onEdit={setEditing}
         />
       )}

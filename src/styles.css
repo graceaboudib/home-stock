@@ -130,3 +130,27 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .chips-edit .pill { display: inline-flex; align-items: center; gap: 4px; background: var(--bg); border-radius: 99px; padding-left: 12px; }
 .chips-edit .pill button { min-width: 36px; min-height: 36px; color: var(--muted); }
 details summary { list-style: none; cursor: pointer; }
+
+/* "% used" slider: 44px tall touch area, 28px thumb, filled track up to the value. */
+.used { display: flex; align-items: center; gap: 8px; }
+.used .pct { min-width: 44px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.used .pct.low { color: var(--warn); }
+.used input[type=range] {
+  -webkit-appearance: none; appearance: none; width: 132px; min-height: var(--tap);
+  padding: 0; border: 0; background: transparent; touch-action: none;
+}
+.used input[type=range]:focus { outline: none; }
+.used input[type=range]::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, var(--accent) var(--pct), var(--line) var(--pct));
+}
+.used input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%;
+  background: var(--card); border: 1px solid var(--line); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+.used input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); }
+.used input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); }
+.used input[type=range]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent); }
+.used input[type=range]::-moz-range-thumb {
+  width: 28px; height: 28px; border-radius: 50%; background: var(--card); border: 1px solid var(--line);
+}

@@ -1,4 +1,4 @@
-export type Kind = 'counted' | 'level';
+export type Kind = 'counted' | 'level' | 'percent';
 export type Level = 'plenty' | 'low' | 'out';
 
 export interface Item {
@@ -10,7 +10,9 @@ export interface Item {
   target: number;       // counted only
   reorderPoint: number; // counted only
   level: Level;         // level only
-  buyQty: number;       // level + weekly
+  used: number;        // percent only: % of the open pack used (0–100)
+  useThreshold: number; // percent only: goes on the list at this % used
+  buyQty: number;       // level, percent + weekly
   weekly: boolean;
   store?: string;
   unit?: string;
@@ -22,7 +24,7 @@ export interface Extra { id: string; name: string; qty: number; addedAt: number;
 export type WeekStatus = 'pending' | 'bought' | 'skipped';
 export interface WeeklyStatus { id: string; itemId: string; week: string; status: WeekStatus; }
 
-export type EventType = 'opened' | 'restocked' | 'adjusted' | 'level';
+export type EventType = 'opened' | 'restocked' | 'adjusted' | 'level' | 'used';
 export interface StockEvent { id: string; itemId: string; type: EventType; delta: number; at: number; }
 
 export interface Settings {
